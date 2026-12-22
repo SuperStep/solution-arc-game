@@ -1,0 +1,4 @@
+# The book is copyrighted: never commit it
+*.epub
+
+.DS_Store
