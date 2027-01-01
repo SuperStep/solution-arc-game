@@ -1,9 +1,12 @@
-// Mastery, spaced return and campaign locks. Stored in this browser only.
+// Mastery, spaced return and campaign locks. This browser is the source of truth;
+// js/auth.js mirrors it to an account. See spec progress-sync.
 (() => {
   const KEY = 'control-room.v1', DAY = 864e5, GAP = [0, 1, 3, 7, 16, 35];
-  let s = { m: {}, studied: {}, won: {} };
+  const blank = () => ({ m: {}, studied: {}, won: {} });
+  let s = blank(), mirror = null;
   try { s = { ...s, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { /* first visit or storage blocked */ }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* play on without saving */ } };
+  // push=false for state that came from the cloud or is being wiped: neither may write back.
+  const save = (push = true) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* play on without saving */ } if (push && mirror) mirror(); };
   const get = id => s.m[id] || { lv: 0, due: Infinity, last: 0 };
 
   CR.progress = {
@@ -24,5 +27,11 @@
     current: () => { const i = CR.campaign.findIndex((_, i) => !CR.progress.missionDone(i)); return i < 0 ? CR.campaign.length - 1 : i; },
     patternOpen: id => CR.progress.missionOpen(CR.campaign.findIndex(m => m.patterns.includes(id))),
     gameOpen: g => { const i = CR.campaign.findIndex(m => m.games.includes(g)); return i < 0 ? CR.progress.patternOpen(g.slice(4)) : CR.progress.missionOpen(i) && CR.campaign[i].patterns.every(p => s.studied[p]); },
+
+    // ---- cloud seam ----
+    state: () => s,
+    watch(fn) { mirror = fn; }, // called after every local write
+    adopt(next) { if (CR.sameProgress(next, s)) return false; s = { ...blank(), ...next }; save(false); return true; },
+    clear() { s = blank(); save(false); },
   };
 })();
