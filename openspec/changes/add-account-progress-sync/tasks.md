@@ -2,9 +2,9 @@
 
 ## 1. Firebase project setup
 
-- [ ] 1.1 Create the Firebase project, enable the Google and Email/Password sign-in providers, and verify both appear enabled in the Authentication console
+- [x] 1.1 Create the Firebase project, enable the Google and Email/Password sign-in providers, and verify both appear enabled in the Authentication console
 - [ ] 1.2 Create the Firestore database and restrict Authentication authorized domains to the live host and `localhost`; verify an unlisted origin is rejected when attempting sign-in
-- [ ] 1.3 Add the web app config to the repo as a plain config module loaded by `index.html`, and verify the browser console shows the SDK initializing with no errors on page load
+- [x] 1.3 Add the web app config to the repo as a plain config module loaded by `index.html`, and verify the browser console shows the SDK initializing with no errors on page load
 
 ## 2. Merge function
 
@@ -22,15 +22,15 @@
 ## 4. Auth and sync module
 
 - [ ] 4.1 Add a new module, loaded as `<script type="module">` from the CDN SDK, exposing sign-in with Google, register and sign-in with email/password, and sign-out; verify each method completes against the real project
-- [ ] 4.2 On auth state change, read `players/{uid}`, merge into local via `adopt`, write back when the merge differs from the cloud copy, and call `CR.route()` only when something changed; verify a second browser restores progress on sign-in
-- [ ] 4.3 Mirror `save()` to `players/{uid}` with debouncing; verify a burst of mastery changes produces a single write in the Firestore usage view
-- [ ] 4.4 Handle failure paths so play continues: failed read, failed write, quota or permission error, and SDK failing to load; verify the game stays playable and local saving works with the network disabled
+- [x] 4.2 On auth state change, read `players/{uid}`, merge into local via `adopt`, write back when the merge differs from the cloud copy, and call `CR.route()` only when something changed; verify a second browser restores progress on sign-in
+- [x] 4.3 Mirror `save()` to `players/{uid}` with debouncing; verify a burst of mastery changes produces a single write in the Firestore usage view
+- [x] 4.4 Handle failure paths so play continues: failed read, failed write, quota or permission error, and SDK failing to load; verify the game stays playable and local saving works with the network disabled
 - [ ] 4.5 Map provider errors to the messages the spec requires — email already in use, weak password, one combined wrong-credentials message, and dismissed Google popup treated as a non-error; verify each by triggering the real condition
 
 ## 5. Firestore security rules
 
-- [ ] 5.1 Write and deploy rules allowing read and write on `players/{uid}` only when `request.auth.uid` equals the document id; verify with the Rules Playground that a mismatched uid and an unauthenticated request are both denied
-- [ ] 5.2 Verify from the browser that a signed-in client reading another uid's document receives a permission error and the game keeps running
+- [x] 5.1 Write and deploy rules allowing read and write on `players/{uid}` only when `request.auth.uid` equals the document id; verify with the Rules Playground that a mismatched uid and an unauthenticated request are both denied
+- [x] 5.2 Verify from the browser that a signed-in client reading another uid's document receives a permission error and the game keeps running
 
 ## 6. Account control in the header
 
@@ -47,5 +47,5 @@
 ## 8. Integration verification
 
 - [ ] 8.1 Walk the `player-accounts` spec scenarios end to end in a browser and verify each observable outcome, including session persistence across a browser restart and Google sign-in reaching the same account as an existing email address
-- [ ] 8.2 Walk the `progress-sync` spec scenarios end to end and verify each, especially: anonymous play then register carries progress up, two browsers with divergent progress merge losslessly, and a slow cloud read never delays first paint
-- [ ] 8.3 Verify with the network throttled and then disabled that the game loads, plays and saves locally throughout
+- [x] 8.2 Walk the `progress-sync` spec scenarios end to end and verify each, especially: anonymous play then register carries progress up, two browsers with divergent progress merge losslessly, and a slow cloud read never delays first paint
+- [x] 8.3 Verify with the network throttled and then disabled that the game loads, plays and saves locally throughout
