@@ -20,8 +20,6 @@
     const pass = h('input', { type: 'password', name: 'password', required: true, autocomplete: up ? 'new-password' : 'current-password' });
     const flip = () => { form = up ? 'in' : 'up'; error = ''; email = mail.value; render(); };
     return h('div.account-panel',
-      h('button.btn.thin', { type: 'button', disabled: busy, onclick: () => run(api.google(), email) }, 'Continue with Google'),
-      h('p.or', 'or with an email address'),
       h('form', { onsubmit: e => { e.preventDefault(); run(up ? api.register(mail.value, pass.value) : api.signIn(mail.value, pass.value), mail.value); } },
         h('label', h('span', 'Email'), mail),
         h('label', h('span', 'Password'), pass),
@@ -30,13 +28,19 @@
       h('button.link', { type: 'button', onclick: flip }, up ? 'I already have an account' : 'Create an account'));
   };
 
+  const TRIANGLE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7.13 1.7a1 1 0 0 1 1.74 0l6.9 12.05A1 1 0 0 1 14.9 15.3H1.1a1 1 0 0 1-.87-1.55Z"/><rect class="mark" x="7.15" y="5.6" width="1.7" height="4.9" rx=".85"/><circle class="mark" cx="8" cy="12.2" r="1.02"/></svg>';
+  const warn = why => h('span.warn', { title: why, role: 'img', 'aria-label': why, html: TRIANGLE });
+
   const show = (label, to) => h('button.btn.thin', { type: 'button', onclick: () => { open = !(open && form === to); form = to; error = ''; render(); } }, label);
 
   const render = () => {
     if (mode === 'loading') return CR.put(host, h('small', 'Checking your account…'));
-    if (mode === 'off') return CR.put(host, h('small', { title: error }, 'Sign-in unavailable')); // the reason would widen the header
+    if (mode === 'off') return CR.put(host, warn(error), h('small', 'Sign-in unavailable'));
     if (mode === 'in') return CR.put(host, h('small.who', user.name), h('button.btn.thin', { type: 'button', disabled: busy, onclick: out }, 'Sign out'));
-    CR.put(host, h('small', 'This browser only'), show('Sign in', 'in'), show('Register', 'up'), open && panel());
+    CR.put(host,
+      warn('Progress is saved in this browser only. Sign in to keep it in your account.'),
+      h('button.btn.thin', { type: 'button', disabled: busy, onclick: () => run(api.google(), email) }, 'Continue with Google'),
+      show('Sign in', 'in'), show('Register', 'up'), open && panel());
   };
 
   CR.account = {
