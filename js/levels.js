@@ -54,7 +54,8 @@
     const pct = k => k.ok + k.bad ? 100 * k.ok / (k.ok + k.bad) : 100;
     return { share: pct(s.count), orders: pct(s.kinds.order || { ok: 1, bad: 0 }) };
   };
-  CR.passed = (wave, r) => r.share >= wave.goal && r.orders >= (wave.orders || 0);
+  // judge on the numbers the player sees, not the raw fractions
+  CR.passed = (wave, r) => Math.round(r.share) >= wave.goal && Math.round(r.orders) >= (wave.orders || 0);
   CR.price = keys => [...keys].reduce((a, k) => a + CR.cards[k.split('@')[0]].price, 0);
 
   // ---- Saboteur ----

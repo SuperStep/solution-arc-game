@@ -41,8 +41,13 @@
     if (n.kind === 'waf') return ['ok', `${sim.count.blocked} blocked`];
     if (n.kind === 'cache' || n.kind === 'cdn') return ['ok', n.store.size ? `${n.store.size} stored` : 'ready'];
     if (n.slots >= 200) return ['ok', 'routing'];
-    const q = n.wait.length;
-    return [q >= n.line * 0.8 ? 'bad' : q || n.busy >= n.slots * 0.9 ? 'wait' : 'ok', q ? `${q} waiting` : `${n.busy} of ${n.slots}`];
+    const q = n.wait.length, text = q ? `${q} waiting` : `${n.busy} of ${n.slots}`;
+    // a node with pools only sinks when every pool is jammed
+    if (n.pools) {
+      const pools = Object.entries(n.pools), jam = pools.filter(([k, cap]) => (n.use[k] || 0) >= cap);
+      return [jam.length === pools.length && q >= n.line * 0.8 ? 'bad' : jam.length ? 'wait' : 'ok', text];
+    }
+    return [q >= n.line * 0.8 ? 'bad' : q || n.busy >= n.slots * 0.9 ? 'wait' : 'ok', text];
   };
   CR.nodeStatus = status;
 
@@ -131,9 +136,15 @@
       const rows = CR.wrapLabel(n.label);
       rows.forEach((t, i) => { el('text', { x: 0, y: (rows.length > 1 ? 4 : 13) + i * 19, 'text-anchor': 'middle', class: 'name' + (t.length > 11 ? ' tight' : '') }, g).textContent = t; });
       const meter = !n.ripple && n.slots < 200 && n.kind !== 'users';
-      if (meter) el('rect', { x: -52, y: 30, width: 104, height: 4, class: 'meter' }, g);
-      const fill = meter && el('rect', { x: -52, y: 30, width: 104, height: 4, class: 'fill' }, g);
-      this.parts[n.id] = { g, small, fill, last: '' };
+      // one bar per worker pool, so a bulkhead is visible on the plate
+      const pools = n.pools ? Object.entries(n.pools) : [[null, n.slots]];
+      const gap = 8, w = (104 - gap * (pools.length - 1)) / pools.length;
+      const bars = meter ? pools.map(([pool, cap], i) => {
+        const x = -52 + i * (w + gap);
+        el('rect', { x, y: 30, width: w, height: 4, class: 'meter' }, g);
+        return { pool, cap, w, el: el('rect', { x, y: 30, width: w, height: 4, class: 'fill' }, g) };
+      }) : [];
+      this.parts[n.id] = { g, small, bars, last: '' };
       if (click) {
         g.setAttribute('role', 'button');
         g.setAttribute('tabindex', '0');
@@ -147,14 +158,15 @@
       const { sim } = this;
       if (!sim) return;
       for (const n of Object.values(sim.nodes)) {
-        const p = this.parts[n.id], [lamp, text] = status(n, sim), load = p.fill ? Math.round(Math.min(1, n.busy / n.slots) * 26) / 26 : 0;
-        const key = lamp + text + load;
+        const p = this.parts[n.id], [lamp, text] = status(n, sim);
+        const loads = p.bars.map(b => Math.round(Math.min(1, (b.pool ? n.use[b.pool] || 0 : n.busy) / b.cap) * 26) / 26);
+        const key = lamp + text + loads.join(',');
         if (key === p.last) continue;
         p.last = key;
         p.g.dataset.lamp = lamp;
         p.small.textContent = text;
         p.g.setAttribute('aria-label', `${n.label}, ${text || lamp}`);
-        if (p.fill) p.fill.setAttribute('width', 104 * load);
+        p.bars.forEach((b, i) => b.el.setAttribute('width', b.w * loads[i]));
       }
       for (const e of sim.edges) {
         const b = sim.breakers && sim.breakers[e.a + '>' + e.b], open = !!(b && b.open), held = e.held !== undefined && sim.t - e.held < 1.5;

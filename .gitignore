@@ -2,3 +2,5 @@
 *.epub
 
 .DS_Store
+.agents/
+.claude/
