@@ -3,7 +3,7 @@
 ## 1. Firebase project setup
 
 - [x] 1.1 Create the Firebase project, enable the Google and Email/Password sign-in providers, and verify both appear enabled in the Authentication console
-- [ ] 1.2 Create the Firestore database and restrict Authentication authorized domains to the live host and `localhost`; verify an unlisted origin is rejected when attempting sign-in
+- [x] 1.2 Create the Firestore database and restrict Authentication authorized domains to the live host and `localhost`; verify an unlisted origin is rejected when attempting sign-in
 - [x] 1.3 Add the web app config to the repo as a plain config module loaded by `index.html`, and verify the browser console shows the SDK initializing with no errors on page load
 
 ## 2. Merge function

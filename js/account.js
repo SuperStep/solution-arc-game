@@ -6,7 +6,8 @@
 
   const run = (p, keep = '') => { // keep: the address to leave in the form if this fails
     busy = true; error = ''; email = keep; render();
-    p.catch(e => { error = e.message; }).finally(() => { busy = false; render(); });
+    // Google and sign out are header buttons: with no panel open the message needs a toast.
+    p.catch(e => { error = e.message; if (!open) CR.account.notice(e.message); }).finally(() => { busy = false; render(); });
   };
 
   const out = () => {
