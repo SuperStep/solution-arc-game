@@ -18,9 +18,17 @@ const MSG = {
   'auth/network-request-failed': 'No connection to the sign-in service.',
   'auth/account-exists-with-different-credential': 'That address already has a password account. Sign in with it first.',
   'auth/unauthorized-domain': 'Sign-in is not allowed from this address.',
+  'auth/popup-blocked': 'Your browser blocked the sign-in window. Allow pop-ups for this site.',
   'auth/operation-not-supported-in-this-environment': 'Sign-in needs the page served over http, not opened as a file.',
 };
-const QUIET = ['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'auth/user-cancelled', 'auth/popup-blocked'];
+const QUIET = ['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'auth/user-cancelled'];
+// A connection left idle long enough to be dropped fails before the request is sent,
+// so the first call after a pause dies instantly and the next one succeeds.
+const DROPPED = ['auth/network-request-failed', 'unavailable'];
+const once = async call => {
+  try { return await call(); } catch (e) { if (!DROPPED.includes(e?.code)) throw e; }
+  return call();
+};
 const fail = e => { throw new Error(MSG[e?.code] || 'Something went wrong. Try again.'); };
 const filled = p => ['m', 'studied', 'won'].some(f => Object.keys(p[f] || {}).length);
 
@@ -45,7 +53,7 @@ function start(cfg) {
   const push = async () => {
     timer = null;
     if (!uid) return;
-    try { await setDoc(ref(), CR.progress.state()); paused = false; } catch { pause(); }
+    try { await once(() => setDoc(ref(), CR.progress.state())); paused = false; } catch { pause(); }
   };
   // A failed write is not queued: the next change sends the whole state again.
   CR.progress.watch(() => { if (uid) { clearTimeout(timer); timer = setTimeout(push, BURST); } });
@@ -62,7 +70,7 @@ function start(cfg) {
 
     const local = CR.progress.state();
     let cloud;
-    try { const snap = await getDoc(ref()); cloud = snap.exists() ? snap.data() : {}; } catch { return pause(); }
+    try { const snap = await once(() => getDoc(ref())); cloud = snap.exists() ? snap.data() : {}; } catch { return pause(); }
     const merged = CR.mergeProgress(local, cloud);
     if (CR.progress.adopt(merged)) redraw();
     if (!CR.sameProgress(merged, cloud)) await push();
@@ -70,9 +78,9 @@ function start(cfg) {
   });
 
   CR.account.ready({
-    google: () => signInWithPopup(auth, new GoogleAuthProvider()).then(() => {}, e => { if (!QUIET.includes(e?.code)) fail(e); }),
-    register: (mail, pw) => createUserWithEmailAndPassword(auth, mail, pw).then(() => {}, fail),
-    signIn: (mail, pw) => signInWithEmailAndPassword(auth, mail, pw).then(() => {}, fail),
+    google: () => once(() => signInWithPopup(auth, new GoogleAuthProvider())).then(() => {}, e => { if (!QUIET.includes(e?.code)) fail(e); }),
+    register: (mail, pw) => once(() => createUserWithEmailAndPassword(auth, mail, pw)).then(() => {}, fail),
+    signIn: (mail, pw) => once(() => signInWithEmailAndPassword(auth, mail, pw)).then(() => {}, fail),
     signOut: async () => {
       if (timer) { clearTimeout(timer); await push(); } // flush while the rules still allow it
       await signOut(auth);
