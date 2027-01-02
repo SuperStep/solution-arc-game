@@ -5,3 +5,5 @@
 .agents/
 .claude/
 firestore-debug.log
+dist/
+.cloudflare/
